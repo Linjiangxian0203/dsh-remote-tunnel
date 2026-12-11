@@ -59,3 +59,23 @@ does not keep a file out of an npm package**, and a **root** `.npmignore` does n
   to `main` → `git tag -a vX.Y.Z` → `git push origin vX.Y.Z` → CI runs `publish.yml`
   (`npm ci`, full tests, `npm publish`, attach `.github/releases/vX.Y.Z.md`). The registry takes about a
   minute to show a fresh version — that is not a failure.
+
+## 3. Upgrade alignment order — declaration first, owner tests, then code (2026-12-11)
+
+A DSH upgrade that makes this plugin stop loading is usually a **bounds declaration**, not a changed
+API. On 0.3.0-alpha.1 the whole fix was `|| ^0.3.0-alpha.1` in the `@deepseek-ai/dsh-cmdline` peer
+range: every upgrade-guide item from 0.2.3-alpha.2 to 0.3.0-alpha.1 touched no surface this plugin
+uses (`cmdlineArgs`, `commands.register`, `webServer.register`, `connection.admit`,
+`profileContext`/`webStartup`, `sidebarRightTabs`, and the three slots).
+
+The order for such a round is:
+
+1. widen the declaration first — the peer range, plus `engines.node` only when DSH's own
+   `engines.node` moved (0.3.0-alpha.1: `^24.22.3 || >=26.13.1`);
+2. hand the fixed checkout to the owner and let the owner run it (panel, `/remote ...`) before deeper
+   changes — do not fold unrelated refactors into that step;
+3. change code only for a failure the owner actually reports, named by surface.
+
+Publish note: a `404` on the tarball URL right after `npm publish` is normally a cached negative
+response at the npm CDN (check `Age`/`Cache-Control`; a query-string fetch returns 200 immediately).
+Wait for the cache to expire instead of republishing.
