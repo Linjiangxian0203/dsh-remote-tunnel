@@ -6,7 +6,7 @@ import { parseTsv, sanitizeField, REGISTRY_COLUMNS } from "../src/remote/registr
 import { normalizeConfig, DEFAULT_CONFIG, validateHostInput, upsertHost, dropHost, toggleHidden } from "../src/config.js";
 import { parsePort, parseIntArg } from "../src/cli-args.js";
 import { renderUnitBody } from "../src/remote/unit.js";
-import { readBootstrapScript, BOOTSTRAP_MARKER } from "../src/remote/bootstrap.js";
+import { readBootstrapScript, BOOTSTRAP_MARKER, nodeVersionSupported } from "../src/remote/bootstrap.js";
 import { parseNetstatListening, parseTasklistCsv, parseLsofListening } from "../src/local/ports.js";
 import { resolveMode } from "../src/index.js";
 import { authRejection, registerWebRoutes, ADMISSION_UNAVAILABLE } from "../src/web.js";
@@ -184,12 +184,21 @@ test("bootstrap script: shim marker, idempotent install, upgrade + PATH branches
   assert.ok(script.includes("DSHRT_UPGRADE"), "upgrade branch must exist");
   assert.ok(script.includes(".npm-global/bin:$PATH"), "PATH rc persistence must be present");
   assert.ok(script.includes("loginctl enable-linger"), "linger must be enabled");
-  // The remote floor tracks the installed dsh line: @deepseek-ai/dsh@0.2.2 declares
-  // engines.node >= 24.9, so the bootstrap/check gate must match it (a Node 22
-  // account would otherwise install a dsh whose engine it misses).
-  assert.ok(script.includes("node >= 24.9"), "node floor must be 24.9");
+  // The remote floor tracks the installed dsh line: @deepseek-ai/dsh@0.3.0-alpha.1
+  // declares engines.node ^24.22.3 || >=26.13.1, so the bootstrap/check gate must
+  // match it (an older account would otherwise install a dsh its Node cannot run).
+  assert.ok(script.includes("24.22.3") && script.includes("26.13.1"), "node floor must track DSH 0.3.0-alpha.1");
   assert.ok(script.includes("setup_24.x"), "NodeSource branch must install Node 24");
   assert.ok(!script.includes("it does NOT install"), "stale note removed");
+});
+
+test("nodeVersionSupported mirrors the dsh 0.3.0 engines range", () => {
+  for (const ok of ["v24.22.3", "v24.23.0", "v24.30.1", "v26.13.1", "v26.14.0", "v27.0.0", "24.22.3-pre"]) {
+    assert.equal(nodeVersionSupported(ok), true, ok);
+  }
+  for (const bad of ["v22.19.0", "v24.9.0", "v24.22.2", "v25.9.0", "v26.12.9", "v26.13.0", "", "node not found", undefined]) {
+    assert.equal(nodeVersionSupported(bad), false, String(bad));
+  }
 });
 
 // ---- mode detection (docs/desktop-web-refactor-route.md P0-1) ---------------

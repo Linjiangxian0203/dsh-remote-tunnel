@@ -4,6 +4,38 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are published to npm and tagged `v*` on GitHub.
 
+## [0.3.0]
+
+Compatibility release for **DSH 0.3.0-alpha.1**. The running installation's `docs/upgrade-guide`
+index was read for every release between the previously verified 0.2.3-alpha.2 and 0.3.0-alpha.1
+(`v0.2.3-alpha.2`, `v0.2.3-alpha.3`, `v0.2.3-alpha.4`): no item reaches a surface this plugin uses —
+`cmdlineArgs`/`parseCmdline`, `appExit`, `commands.register()`, `webServer.register()`,
+`connection.admit()` with `connection.authentication`, `profileContext`, `webStartup`,
+`sidebarRightTabs.register()`, and the `conversation.chat.commandview` / `conversation.composer.dock` /
+`sidebar.right.pane.tab` slots. The host and client contracts are unchanged; only the declaration was
+stale.
+
+### Changed
+
+- The DSH peer range names the 0.3.0 prerelease line explicitly
+  (`… || ^0.2.3-alpha.2 || ^0.3.0-alpha.1`), so the launcher's requirement check accepts DSH
+  0.3.0-alpha.1 instead of skipping the bundle as `incompatible-version`.
+- **The remote Node floor is now `^24.22.3 || >=26.13.1`**, tracking
+  `@deepseek-ai/dsh@0.3.0-alpha.1`'s `engines.node` (the first Node lines whose bundled undici carries
+  the November 2026 security fixes). `check` reports `node 24.22.3+ / 26.13.1+`, `bootstrap` installs
+  Node 24 through NodeSource when the account is below the floor, and `package.json` `engines.node`
+  declares the same range. Node 25 is not accepted: DSH declares no support for that line.
+- CI, publish and the npm-auth check run on Node 24.22.3.
+
+### Verified
+
+- Isolated DSH 0.3.0-alpha.1 profile cold boot with this bundle: the `remote-tunnel` row mounts with no
+  `skipping profile bundle` / `disabling profile plugin` line, `/remote-tunnel/status` answers 200 with
+  `services.webServer: "registered"` and `services.admission: "injected"`, `/remote-tunnel/report`
+  answers 200, and the client bundle is served (the boot payload lists
+  `dsh-remote-tunnel/client.js` and the served pack carries `remote-hosts`).
+- Tests: 41 unit + 17 integration = 58, all green.
+
 ## [0.2.3]
 
 Compatibility release for **DSH desktop 0.2.3-alpha.2**, plus a hardening pass on the failure class

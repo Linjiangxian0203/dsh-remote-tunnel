@@ -10,7 +10,8 @@
 # It is idempotent and installs everything into the ACCOUNT's own home (no
 # root needed when Node is already installed), so every labmate runs it once
 # for their own user:
-#   1. checks Node >= 24.9 (the @deepseek-ai/dsh@0.2.2 engine floor)
+#   1. checks Node 24.22.3+/26.13.1+ (the @deepseek-ai/dsh@0.3.0-alpha.1
+#      engine floor)
 #   2. installs @deepseek-ai/dsh into ~/.npm-global (npm prefix); with
 #      DSHRT_UPGRADE=1 it reinstalls even when dsh is already present
 #   3. adds ~/.npm-global/bin to the account's PATH (bash/zsh/profile rc
@@ -35,21 +36,36 @@ npm config set prefix "$NPM_PREFIX" >/dev/null 2>&1 || true
 export PATH="$NPM_PREFIX/bin:$PATH"
 
 # --- 1. Node ----------------------------------------------------------------
+# Floor tracks @deepseek-ai/dsh@0.3.0-alpha.1: engines.node
+# "^24.22.3 || >=26.13.1" (the first Node lines whose bundled undici has the
+# November 2026 security fixes). src/remote/bootstrap.js mirrors this gate —
+# keep the two in step.
 NODE_MAJOR=0
 NODE_MINOR=0
+NODE_PATCH=0
 if command -v node >/dev/null 2>&1; then
   NODE_VERSION=$(node --version 2>/dev/null || echo v0.0.0)
   NODE_MAJOR=$(printf '%s' "$NODE_VERSION" | sed -E 's/^v([0-9]+).*/\1/')
   NODE_MINOR=$(printf '%s' "$NODE_VERSION" | sed -E 's/^v[0-9]+\.([0-9]+).*/\1/')
+  NODE_PATCH=$(printf '%s' "$NODE_VERSION" | sed -E 's/^v[0-9]+\.[0-9]+\.([0-9]+).*/\1/')
   say "node: $NODE_VERSION"
 fi
-if [ "$NODE_MAJOR" -lt 24 ] || { [ "$NODE_MAJOR" -eq 24 ] && [ "$NODE_MINOR" -lt 9 ]; }; then
+[ -n "$NODE_MINOR" ] || NODE_MINOR=0
+[ -n "$NODE_PATCH" ] || NODE_PATCH=0
+node_ok() {
+  case "$NODE_MAJOR" in
+    24) [ "$NODE_MINOR" -gt 22 ] || { [ "$NODE_MINOR" -eq 22 ] && [ "$NODE_PATCH" -ge 3 ]; } ;;
+    25) return 1 ;;
+    *)  [ "$NODE_MAJOR" -gt 26 ] || { [ "$NODE_MAJOR" -eq 26 ] && { [ "$NODE_MINOR" -gt 13 ] || { [ "$NODE_MINOR" -eq 13 ] && [ "$NODE_PATCH" -ge 1 ]; }; }; } ;;
+  esac
+}
+if ! node_ok; then
   if command -v apt-get >/dev/null 2>&1 && command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
     say "node too old/missing — installing via NodeSource (needs sudo)..."
     curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
     sudo apt-get install -y nodejs
   else
-    die "node >= 24.9 is required but not found. Install it first, e.g.:
+    die "node 24.22.3+ (24.x) or 26.13.1+ is required but not found. Install it first, e.g.:
   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
   nvm install 24
 then re-run this script."

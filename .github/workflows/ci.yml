@@ -12,7 +12,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22.19'   # matches package.json engines (>=22.19)
+          node-version: '24.22.3'   # matches package.json engines (^24.22.3 || >=26.13.1)
 
       - name: Install dependencies
         run: npm ci   # reproducible install from the committed package-lock.json

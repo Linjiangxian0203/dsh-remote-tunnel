@@ -11,7 +11,7 @@ import {
 import {
   UnitScope, provisionUnit, ensureLinger, resolveUnitScope
 } from "./remote/unit.js";
-import { readBootstrapScript } from "./remote/bootstrap.js";
+import { readBootstrapScript, REMOTE_NODE_LABEL, nodeVersionSupported } from "./remote/bootstrap.js";
 import { findFreeLocalPort, localPortResponds, httpStatus, killProcessTree, pidAlive } from "./local/ports.js";
 import { readState, writeState, removeState, listStates, logFile } from "./local/state.js";
 import { Tunnel } from "./local/tunnel.js";
@@ -278,7 +278,7 @@ export class TunnelManager {
     const targets = await this.resolveTargets(alias);
     const { hostDef, facts, user, registry, scope } = targets;
     if (facts.nodePath === null) {
-      throw new TunnelError(`node not found on ${alias} — the remote dsh requires Node >= 24.9 (run 'dsh --profile remote bootstrap ${alias}')`, { code: "E_REMOTE_NO_NODE" });
+      throw new TunnelError(`node not found on ${alias} — the remote dsh requires ${REMOTE_NODE_LABEL} (run 'dsh --profile remote bootstrap ${alias}')`, { code: "E_REMOTE_NO_NODE" });
     }
     if (facts.dshPath === null) {
       throw new TunnelError(`dsh not found on ${alias} — run 'dsh --profile remote bootstrap ${alias}' to install it into the account's ~/.npm-global`, { code: "E_REMOTE_NO_DSH" });
@@ -737,7 +737,7 @@ export class TunnelManager {
 
   /**
    * Idempotently prepare the remote ACCOUNT the ssh alias logs in as:
-   * Node >= 24.9 (when possible), dsh into ~/.npm-global, ~/.dsh, systemd
+   * Node 24.22.3+/26.13.1+ (when possible), dsh into ~/.npm-global, ~/.dsh, systemd
    * linger and PATH rc entries. Streams the packaged bootstrap script to
    * `sh -s` — the same script users can run manually, one source of truth.
    * Each labmate runs this once for their own account (e.g. bob, alice);
@@ -782,11 +782,9 @@ export class TunnelManager {
 
     const nodeBin = facts.nodePath ?? "node";
     const version = await execRemote(hostDef, `${nodeBin} --version 2>&1 || true`, { cfg: this.cfg, timeoutMs: 30000 });
-    const nodeOk = /^v(\d+)\.(\d+)\./.test(version.stdout.trim()) && (() => {
-      const [, major, minor] = /^v(\d+)\.(\d+)\./.exec(version.stdout.trim());
-      return Number(major) > 24 || (Number(major) === 24 && Number(minor) >= 9);
-    })();
-    push("node >= 24.9", nodeOk, version.stdout.trim() || "node not found", `run 'dsh --profile remote bootstrap ${alias}'`, nodeOk ? "info" : "error");
+    const nodeVersion = version.stdout.trim();
+    const nodeOk = nodeVersionSupported(nodeVersion);
+    push(REMOTE_NODE_LABEL, nodeOk, nodeVersion || "node not found", `run 'dsh --profile remote bootstrap ${alias}'`, nodeOk ? "info" : "error");
 
     const dshBin = facts.dshPath ?? "dsh";
     const dsh = await execRemote(hostDef, `${dshBin} --version 2>&1 || true`, { cfg: this.cfg, timeoutMs: 30000 });
