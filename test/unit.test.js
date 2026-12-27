@@ -951,11 +951,12 @@ function fakeResponse() {
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
-test("registerWebRoutes: admission uses the inject-scoped Connection on DSH 0.2.3", async () => {
+test("registerWebRoutes: admission injects the canonical and legacy associated keys", async () => {
   // Regression: reading connection off the webServer-scoped context made every
   // route 500 on 0.2.3-alpha.2 ("cannot get property connection.authentication
-  // without inject"). The fence must be read through a child scope that
-  // declares connection + connection.authentication.
+  // without inject"). The fence must be read through a child scope that declares
+  // the associated authentication service. DSH 0.4 renamed that key to
+  // connection:authentication; the dotted key stays for older hosts.
   const webServer = fakeWebServer();
   const baseBroken = {
     admit: () => {
@@ -974,7 +975,10 @@ test("registerWebRoutes: admission uses the inject-scoped Connection on DSH 0.2.
   };
   const services = { webServer: false, admission: "unknown" };
   assert.equal(registerWebRoutes(ctx, { listStatesLocal: () => [] }, services, { auth: true }), "registered");
-  assert.deepEqual(injected, [["connection", "connection.authentication"]]);
+  assert.deepEqual(injected, [
+    ["connection", "connection:authentication"],
+    ["connection", "connection.authentication"]
+  ]);
   assert.equal(services.webServer, "registered");
   assert.equal(services.admission, "injected");
 
@@ -982,6 +986,40 @@ test("registerWebRoutes: admission uses the inject-scoped Connection on DSH 0.2.
   webServer.route.handler({ url: "/remote-tunnel/report?event=loaded", headers: {} }, res);
   await tick();
   assert.equal(res.status, 200, "the scoped (working) Connection must win over the broken base read");
+});
+
+test("registerWebRoutes: a legacy host that only knows the dotted key still gets the admission scope", async () => {
+  const webServer = fakeWebServer();
+  const baseBroken = {
+    admit: () => {
+      throw new Error('cannot get property "connection.authentication" without inject');
+    }
+  };
+  const scopedConnection = { admit: () => ({ peer: { id: "operator" } }) };
+  const injected = [];
+  const ctx = {
+    get: (name) => (name === "webServer" ? webServer : name === "connection" ? baseBroken : undefined),
+    inject: (deps, callback) => {
+      injected.push(deps);
+      // Cordis before 0.4 never mounts the colon key; only the dotted scope fires.
+      if (deps[1] === "connection.authentication") {
+        callback({ get: (name) => (name === "connection" ? scopedConnection : undefined) });
+      }
+    },
+    effect: () => {}
+  };
+  const services = { webServer: false, admission: "unknown" };
+  assert.equal(registerWebRoutes(ctx, { listStatesLocal: () => [] }, services, { auth: true }), "registered");
+  assert.deepEqual(injected, [
+    ["connection", "connection:authentication"],
+    ["connection", "connection.authentication"]
+  ]);
+  assert.equal(services.admission, "injected");
+
+  const res = fakeResponse();
+  webServer.route.handler({ url: "/remote-tunnel/report?event=loaded", headers: {} }, res);
+  await tick();
+  assert.equal(res.status, 200, "the legacy scoped Connection must keep older hosts working");
 });
 
 test("registerWebRoutes: a fence that still throws answers 503 with a diagnosable code", async () => {

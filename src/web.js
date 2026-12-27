@@ -29,6 +29,13 @@ const VERSION = (() => {
 // NB: the webserver matches a prefix P as `path === P || path.startsWith(P + "/")`,
 // so the registered prefix must not carry a trailing slash.
 const PREFIX = "/remote-tunnel";
+// DSH 0.4 names the associated service `connection:authentication`; older hosts
+// only know the dotted key. Cordis 4.3 normalizes the legacy key to the same
+// service, so register both and keep the first scope that mounts.
+const ADMISSION_INJECTS = [
+  ["connection", "connection:authentication"],
+  ["connection", "connection.authentication"]
+];
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "cache-control": "no-store"
@@ -84,25 +91,33 @@ export function authRejection(connection, settings, request) {
  *
  * DSH 0.2.3 (Cordis 4.2) wraps services in context-tracking proxies: a method
  * body runs against the **calling** context, so `connection.admit()` reading
- * its own `connection.authentication` throws `cannot get property
+ * its own associated authentication service throws `cannot get property
  * "connection.authentication" without inject` unless the caller's inject list
- * names it. Reading through a child context that declares both keeps the fence
- * working; on older hosts there is no `connection.authentication` service and
- * the callback simply never fires, so the base context is used unchanged.
+ * names it. Reading through a child context that declares the dependency keeps
+ * the fence working.
+ *
+ * DSH 0.4 names that associated service `connection:authentication`; older
+ * hosts only know the dotted key. Both dependency lists are registered so the
+ * canonical key is used on 0.4 and the legacy key still mounts on older hosts.
+ * If neither mounts (a composition with no Connection), the base context is
+ * used unchanged.
  *
  * The service can also mount after this row, so it is resolved per request
  * rather than captured here.
  */
 function connectionReader(ctx, services) {
   let admissionScope;
-  try {
-    ctx.inject(["connection", "connection.authentication"], (scoped) => {
-      admissionScope = scoped;
-      if (services !== undefined) services.admission = "injected";
-      record("admission", "connection.authentication is injectable");
-    });
-  } catch (error) {
-    record("admission-scope-failed", message(error));
+  for (const dependencies of ADMISSION_INJECTS) {
+    try {
+      ctx.inject(dependencies, (scoped) => {
+        if (admissionScope !== undefined) return;
+        admissionScope = scoped;
+        if (services !== undefined) services.admission = "injected";
+        record("admission", `${dependencies[1]} is injectable`);
+      });
+    } catch (error) {
+      record("admission-scope-failed", message(error));
+    }
   }
   return () => {
     const candidates = admissionScope === undefined ? [ctx] : [admissionScope, ctx];

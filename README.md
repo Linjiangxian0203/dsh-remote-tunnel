@@ -48,9 +48,9 @@ The remote server needs: Node 24.22.3+ (any 24.x at or above 24.22.3) or 26.13.1
 
 ## Requirements
 
-- DSH: this release is built and verified against **DSH 0.3.0-alpha.1**; its `peerDependencies` range still accepts the 0.2.x/0.1.x lines back to `0.1.2-alpha.3`
-- Local: Windows/macOS/Linux with the built-in OpenSSH client (Windows 10+ ships it), **Node 24.22.3+ (24.x) or 26.13.1+** — the floor `@deepseek-ai/dsh@0.3.0-alpha.1` itself declares in `engines.node`
-- Remote: Linux, Node 24.22.3+ (24.x) or 26.13.1+ + dsh (installable per account via `dsh --profile remote bootstrap <host>` or `scripts/bootstrap-remote.sh` — each user runs it once for their own account; the floor tracks `@deepseek-ai/dsh@0.3.0-alpha.1`'s `engines.node`), systemd (user-level is enough — no root needed)
+- DSH: this release is built and verified against **DSH 0.4.0-rc.1**; its `peerDependencies` range accepts the 0.4 line from rc.1 and the 0.1.x/0.2.x/0.3.x lines back to `0.1.2-alpha.3`
+- Local: Windows/macOS/Linux with the built-in OpenSSH client (Windows 10+ ships it), **Node 24.22.3+ (24.x) or 26.13.1+** — the floor `@deepseek-ai/dsh@0.4.0-rc.1` itself declares in `engines.node`
+- Remote: Linux, Node 24.22.3+ (24.x) or 26.13.1+ + dsh (installable per account via `dsh --profile remote bootstrap <host>` or `scripts/bootstrap-remote.sh` — each user runs it once for their own account; the floor tracks `@deepseek-ai/dsh@0.4.0-rc.1`'s `engines.node`), systemd (user-level is enough — no root needed)
 - Recommended: passwordless ssh key login (`ssh <alias>` connects without prompts)
 
 ## Install (development)

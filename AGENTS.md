@@ -76,6 +76,15 @@ The order for such a round is:
    changes — do not fold unrelated refactors into that step;
 3. change code only for a failure the owner actually reports, named by surface.
 
+**0.4.0-rc.1 (2026-12-27):** the refusal was again only the peer bounds
+(`|| ^0.4.0-rc.1` on `@deepseek-ai/dsh-cmdline`), and the Node floor had not moved. The
+upgrade guides from `v0.3.0-alpha.1` through `v0.4.0-alpha.3` did contain one applicable
+change: DSH 0.4/Cordis 4.3 names the associated service `connection:authentication` instead
+of `connection.authentication` (legacy dotted keys are still normalized at runtime). The
+admission scope now registers both dependency lists and keeps the first that mounts, so
+0.4 uses the canonical key while older hosts in the peer range keep working. Do not replace
+this with a colon-only inject unless the legacy peer lines are dropped too.
+
 Publish note: a `404` on the tarball URL right after `npm publish` is normally a cached negative
 response at the npm CDN (check `Age`/`Cache-Control`; a query-string fetch returns 200 immediately).
 Wait for the cache to expire instead of republishing.

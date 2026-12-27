@@ -4,6 +4,38 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are published to npm and tagged `v*` on GitHub.
 
+## [0.4.0]
+
+Compatibility alignment for **DSH 0.4.0-rc.1**. The running installation's `docs/upgrade-guide`
+index was read for every release between the previously verified 0.3.0-alpha.1 and 0.4.0-rc.1
+(`v0.3.0-alpha.1`, `v0.3.0-rc.1` through `v0.3.0-rc.4`, `v0.4.0-alpha.1` through
+`v0.4.0-alpha.3`). One item reaches a surface this plugin uses: Cordis associated service keys
+moved from `.` to `:`.
+
+### Changed
+
+- The DSH peer range names the 0.4.0 prerelease line explicitly
+  (`… || ^0.3.0-alpha.1 || ^0.4.0-rc.1`), so the launcher accepts DSH 0.4.0-rc.1 instead of
+  skipping the bundle as `incompatible-version`. The Node floor did not move.
+- Admission injects the canonical `connection:authentication` key on DSH 0.4 and still registers
+  the legacy `connection.authentication` key for older hosts in the peer range. Cordis 4.3
+  normalizes the legacy key, and only the first scope that mounts is kept.
+- The remaining guide items were checked and skipped because no surface this plugin uses changed
+  in them (client compositions/command definitions, transcript width variables and Cordis
+  listener option objects were verified against the source; the other items are outside the
+  plugin's surfaces).
+
+### Verified
+
+- Tests: 42 unit + 17 integration = 59, all green on the bundled Node 24.22.3.
+- Isolated DSH 0.4.0-rc.1 web profile with the linked plugin: the `remote-tunnel` row mounts;
+  authenticated `GET /remote-tunnel/status` answers 200 with `services.webServer: "registered"`
+  and `services.admission: "injected"`; the client event records
+  `connection:authentication is injectable`; `GET /remote-tunnel/report` answers 200 and is
+  recorded; the served index references `dsh-remote-tunnel/client.js`.
+- Running desktop profile: `dsh-remote-tunnel` has no bundle error and
+  `include:remote-tunnel` reports `fiberPhase: "active"`.
+
 ## [0.3.0]
 
 Compatibility release for **DSH 0.3.0-alpha.1**. The running installation's `docs/upgrade-guide`
