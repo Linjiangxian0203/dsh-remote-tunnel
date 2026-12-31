@@ -50,9 +50,9 @@ dsh --profile remote down lab
 
 ## 要求
 
-- DSH:本版针对 **DSH 0.4.0-rc.1** 构建并验证;`peerDependencies` 范围接受 0.4 线(自 rc.1 起)以及 0.1.x/0.2.x/0.3.x 各线(回溯到 `0.1.2-alpha.3`)
-- 本地:Windows/macOS/Linux,自带 OpenSSH 客户端(Windows 10+ 已内置),**Node 24.22.3+(24.x)或 26.13.1+**——该下限由 `@deepseek-ai/dsh@0.4.0-rc.1` 的 `engines.node` 决定
-- 远程:Linux,Node 24.22.3+(24.x)或 26.13.1+ + dsh(用 `dsh --profile remote bootstrap <host>` 或 `scripts/bootstrap-remote.sh` 安装,**每个账号各自装一次**;该下限跟随 `@deepseek-ai/dsh@0.4.0-rc.1` 的 `engines.node`),systemd(用户级即可,无需 root)
+- DSH:本版针对 **DSH 0.4.1-alpha.1** 构建并验证;`peerDependencies` 范围接受 0.4 线(从 0.4.0-rc.1 到 0.4.1-alpha.1)以及 0.1.x/0.2.x/0.3.x 各线(回溯到 `0.1.2-alpha.3`)
+- 本地:Windows/macOS/Linux,自带 OpenSSH 客户端(Windows 10+ 已内置),**Node 24.22.3+(24.x)或 26.13.1+**——该下限由 `@deepseek-ai/dsh@0.4.1-alpha.1` 的 `engines.node` 决定
+- 远程:Linux,Node 24.22.3+(24.x)或 26.13.1+ + dsh(用 `dsh --profile remote bootstrap <host>` 或 `scripts/bootstrap-remote.sh` 安装,**每个账号各自装一次**;该下限跟随 `@deepseek-ai/dsh@0.4.1-alpha.1` 的 `engines.node`),systemd(用户级即可,无需 root)
 - 推荐:远程已配置 SSH 免密钥登录(`ssh <别名>` 直接能进,不弹密码)
 
 ## 安装

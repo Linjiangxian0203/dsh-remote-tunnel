@@ -85,6 +85,16 @@ admission scope now registers both dependency lists and keeps the first that mou
 0.4 uses the canonical key while older hosts in the peer range keep working. Do not replace
 this with a colon-only inject unless the legacy peer lines are dropped too.
 
+**0.4.1-alpha.1 (2026-12-31):** this runtime already loads the 0.4.0 build: `dsh-app-boot`
+evaluates peer requirements with `semver.satisfies(..., { includePrerelease: true })`, so
+`^0.4.0-rc.1` accepted 0.4.1-alpha.1; plain SemVer tooling still rejected it, so append
+`|| ^0.4.1-alpha.1` as an explicit declaration. The installed guides have no `v0.4.0-rc.1`
+section; the only section between that starting point and the target is `v0.4.0-rc.2`
+(POSIX new-file mode 0644, not used here — the plugin writes through its own `node:fs` and
+SSH paths). The `v0.4.1-alpha.1` section describes the next release and is skipped. No code
+migration and no Node-floor change. A disabled bundle is saved selection here, not a refusal:
+re-enable it and verify with fresh plugin-manager results and one authenticated status request.
+
 Publish note: a `404` on the tarball URL right after `npm publish` is normally a cached negative
 response at the npm CDN (check `Age`/`Cache-Control`; a query-string fetch returns 200 immediately).
 Wait for the cache to expire instead of republishing.

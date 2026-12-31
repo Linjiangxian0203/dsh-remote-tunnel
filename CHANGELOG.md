@@ -4,6 +4,33 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions are published to npm and tagged `v*` on GitHub.
 
+## [0.4.1]
+
+Compatibility declaration alignment for **DSH 0.4.1-alpha.1**. The running installation's
+`docs/upgrade-guide` index was read from the previously verified 0.4.0-rc.1 to 0.4.1-alpha.1.
+The only guide section in that interval is `v0.4.0-rc.2` (new text files on POSIX default to
+0644); the index has no `v0.4.0-rc.1` section, and its `v0.4.1-alpha.1` section describes breaks
+after the running target. The `v0.4.0-rc.2` item does not reach a surface this plugin uses.
+
+### Changed
+
+- The DSH peer range names the 0.4.1 prerelease line explicitly
+  (`… || ^0.4.0-rc.1 || ^0.4.1-alpha.1`), so plain SemVer peer checks accept DSH
+  0.4.1-alpha.1. The DSH runtime already accepted it through `includePrerelease: true`;
+  the Node floor did not move (`^24.22.3 || >=26.13.1`).
+- No runtime code changed: the 0.4.0 build already loaded and served `/remote-tunnel/status`
+  on DSH 0.4.1-alpha.1 before this release.
+
+### Verified
+
+- Tests: 42 unit + 17 integration = 59, all green on the bundled Node 24.22.3.
+- Isolated DSH 0.4.1-alpha.1 web profile with the linked plugin: the `remote-tunnel` row mounts;
+  authenticated `GET /remote-tunnel/status` answers 200 with `services.commands: true`,
+  `services.webServer: "registered"` and `services.admission: "injected"`; `GET /remote-tunnel/report`
+  answers 200 and is recorded; the served page references `dsh-remote-tunnel/client.js`.
+- Running desktop profile: the bundle is re-enabled; `include:remote-tunnel` reports
+  `fiberPhase: "active"`.
+
 ## [0.4.0]
 
 Compatibility alignment for **DSH 0.4.0-rc.1**. The running installation's `docs/upgrade-guide`
